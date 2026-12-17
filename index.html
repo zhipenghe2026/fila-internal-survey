@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>FILA 内部员工调研</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f5f6f8; }
+  #frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #fallback { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 32px; text-align: center; }
+  #fallback h1 { font-size: 20px; color: #222; margin: 0 0 12px; }
+  #fallback p { font-size: 15px; color: #666; line-height: 1.7; margin: 0 0 24px; }
+  #fallback a.go { display: inline-block; background: #c8102e; color: #fff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 17px; }
+</style>
+</head>
+<body>
+<iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div id="fallback">
+  <h1>FILA 内部员工调研问卷</h1>
+  <p>如果页面没有自动显示，请点击下方按钮进入问卷。</p>
+  <a class="go" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7">进入问卷</a>
+</div>
+<script>
+  // 若 iframe 被拦截或加载失败，展示兜底入口
+  var shown = false;
+  function showFallback() {
+    if (shown) return;
+    shown = true;
+    document.getElementById('frame').style.display = 'none';
+    document.getElementById('fallback').style.display = 'flex';
+  }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'IFRAME') showFallback();
+  }, true);
+  setTimeout(function () {
+    var f = document.getElementById('frame');
+    try {
+      // 跨域无法读内部文档，仅作超时兜底提示
+      if (!f.dataset.loaded) { /* 保留 iframe，不强制跳兜底 */ }
+    } catch (e) { showFallback(); }
+  }, 8000);
+  document.getElementById('frame').addEventListener('load', function () {
+    this.dataset.loaded = '1';
+  });
+</script>
+</body>
+</html>
