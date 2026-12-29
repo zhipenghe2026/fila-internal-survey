@@ -1,47 +1,87 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>FILA 内部员工调研</title>
-<style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FILA 内部员工调研</title>
+  <style>
   html, body { margin: 0; padding: 0; height: 100%; background: #f5f6f8; }
   #frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
   #fallback { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 32px; text-align: center; }
   #fallback h1 { font-size: 20px; color: #222; margin: 0 0 12px; }
   #fallback p { font-size: 15px; color: #666; line-height: 1.7; margin: 0 0 24px; }
-  #fallback a.go { display: inline-block; background: #c8102e; color: #fff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 17px; }
-</style>
+  #fallback a.go, #fallback a.lottery { display: inline-block; color: #fff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 17px; }
+  #fallback a.go { background: #c8102e; }
+  #fallback a.lottery { background: #6b7280; margin-top: 12px; }
+  #fallback .sep { color: #999; font-size: 13px; margin: 18px 0 0; }
+  /* 提交完成后的兜底提示条：壳页顶层导航被拦截时，用户仍可一键进入抽奖 */
+  #tip { display: none; position: fixed; left: 0; right: 0; top: 0; z-index: 99; background: #c8102e; color: #fff; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #tip a { display: block; color: #fff; text-decoration: none; padding: 13px 16px; font-size: 15px; text-align: center; font-weight: 600; }
+  </style>
 </head>
 <body>
-<iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
-<div id="fallback">
-  <h1>FILA 内部员工调研问卷</h1>
-  <p>如果页面没有自动显示，请点击下方按钮进入问卷。</p>
-  <a class="go" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7">进入问卷</a>
-</div>
+  <iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <div id="fallback">
+    <h1>FILA 内部员工调研问卷</h1>
+    <p>如果页面没有自动显示，请点击下方按钮进入问卷。</p>
+    <a class="go" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7">进入问卷</a>
+    <a class="lottery" href="https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg">直接去抽奖</a>
+    <p class="sep">如果只是要参与抽奖，点「直接去抽奖」即可</p>
+  </div>
+  <div id="tip"><a id="tipLink" href="https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg">问卷已提交，点击这里去抽奖 →</a></div>
 <script>
-  // 若 iframe 被拦截或加载失败，展示兜底入口
-  var shown = false;
-  function showFallback() {
-    if (shown) return;
-    shown = true;
-    document.getElementById('frame').style.display = 'none';
-    document.getElementById('fallback').style.display = 'flex';
-  }
-  window.addEventListener('error', function (e) {
-    if (e.target && e.target.tagName === 'IFRAME') showFallback();
-  }, true);
-  setTimeout(function () {
-    var f = document.getElementById('frame');
-    try {
-      // 跨域无法读内部文档，仅作超时兜底提示
-      if (!f.dataset.loaded) { /* 保留 iframe，不强制跳兜底 */ }
-    } catch (e) { showFallback(); }
-  }, 8000);
-  document.getElementById('frame').addEventListener('load', function () {
-    this.dataset.loaded = '1';
-  });
+  (function () {
+    var SURVEY_ORIGIN = 'https://fila-internal-survey.app.workbuddy.host';
+    var LOTTERY_URL = 'https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg';
+    var shown = false;
+    var navigated = false;
+
+    function showFallback() {
+      if (shown) return;
+      shown = true;
+      document.getElementById('frame').style.display = 'none';
+      document.getElementById('fallback').style.display = 'flex';
+    }
+
+    // 问卷页提交完成后请求壳页在顶层打开抽奖页。
+    // 为什么由壳页执行：iOS Safari / 微信 WKWebView 对「跨域 iframe 导航顶层」限制最严，
+    // 而顶层页面导航自身地址不受该限制——由壳页接管可绕开限制，是最可靠的一条路径。
+    window.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'fila-lottery') return;
+      if (e.origin && e.origin !== SURVEY_ORIGIN) return; // 只接受问卷页来源
+      if (navigated) return;
+      navigated = true;
+      window.location.href = e.data.url || LOTTERY_URL;
+    });
+
+    // 兜底提示条：若自动跳转被拦截（部分手机 WebView 会拦非手势跳转），
+    // 至少给用户一个可点击的手势入口。
+    window.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'fila-done') return;
+      if (e.origin && e.origin !== SURVEY_ORIGIN) return;
+      setTimeout(function () {
+        if (navigated) return;
+        if (location.href.indexOf('survey.yxsci.cc') >= 0) return; // 已经跳走了
+        document.getElementById('tip').style.display = 'block';
+      }, 4000);
+    });
+
+    window.addEventListener('error', function (e) {
+      if (e.target && e.target.tagName === 'IFRAME') showFallback();
+    }, true);
+
+    setTimeout(function () {
+      var f = document.getElementById('frame');
+      try {
+        // 跨域无法读内部文档，仅作超时兜底提示
+        if (!f.dataset.loaded) { /* 保留 iframe，不强制跳兜底 */ }
+      } catch (e) { showFallback(); }
+    }, 8000);
+
+    document.getElementById('frame').addEventListener('load', function () {
+      this.dataset.loaded = '1';
+    });
+  })();
 </script>
 </body>
 </html>
