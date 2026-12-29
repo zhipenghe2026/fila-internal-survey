@@ -20,11 +20,15 @@
   </style>
 </head>
 <body>
-  <iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <!-- v=1231 与问卷站资源版本号保持一致：
+       带版本戳是为了让「壳页 → 问卷页」这一跳的 URL 始终是新地址，
+       微信 WebView 若缓存了旧版问卷 HTML（其内引用的是旧 app.js?v=），
+       这里会强制重新请求，彻底避免「修复已上线但用户还在旧代码」的情况。 -->
+  <iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
   <div id="fallback">
     <h1>FILA 内部员工调研问卷</h1>
     <p>如果页面没有自动显示，请点击下方按钮进入问卷。</p>
-    <a class="go" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7">进入问卷</a>
+    <a class="go" id="goBtn" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232">进入问卷</a>
     <a class="lottery" href="https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg">直接去抽奖</a>
     <p class="sep">如果只是要参与抽奖，点「直接去抽奖」即可</p>
   </div>
@@ -32,15 +36,28 @@
 <script>
   (function () {
     var SURVEY_ORIGIN = 'https://fila-internal-survey.app.workbuddy.host';
+    // 完整地址独立写死（不靠 origin 拼接，避免路径与域名脱节）
+    var SURVEY_URL = 'https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232';
     var LOTTERY_URL = 'https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg';
     var shown = false;
     var navigated = false;
+    var frame = document.getElementById('frame');
 
     function showFallback() {
       if (shown) return;
       shown = true;
-      document.getElementById('frame').style.display = 'none';
+      frame.style.display = 'none';
       document.getElementById('fallback').style.display = 'flex';
+    }
+
+    // 自愈：就地重载问卷（换新 URL 强制绕过缓存），而不是让用户退出重进。
+    function reloadSurvey() {
+      shown = false;
+      frame.dataset.loaded = '';
+      frame.dataset.ready = '';
+      frame.style.display = '';
+      document.getElementById('fallback').style.display = 'none';
+      frame.src = SURVEY_URL + '&t=' + Date.now();
     }
 
     // 问卷页提交完成后请求壳页在顶层打开抽奖页。
@@ -70,15 +87,45 @@
       if (e.target && e.target.tagName === 'IFRAME') showFallback();
     }, true);
 
-    setTimeout(function () {
-      var f = document.getElementById('frame');
-      try {
-        // 跨域无法读内部文档，仅作超时兜底提示
-        if (!f.dataset.loaded) { /* 保留 iframe，不强制跳兜底 */ }
-      } catch (e) { showFallback(); }
-    }, 8000);
+    // 问卷页握手：render() 完成后主动通知「我已就绪」；
+    // 资源加载失败时通知「我失败了」（由问卷页 index.html 的 loader 发出）。
+    // 判定「问卷真的可用」必须用这两个信号，不能用 iframe 的 load 事件——
+    // 加载失败（403 / DNS 失败 / JS 报错）时浏览器同样会触发 load，
+    // 靠它判断会让白屏场景没有兜底入口（这正是之前「点了没反应」的原因）。
+    window.addEventListener('message', function (e) {
+      if (!e.data) return;
+      if (e.origin && e.origin !== SURVEY_ORIGIN) return; // 只接受问卷页来源
+      if (e.data.type === 'fila-ready') {
+        frame.dataset.ready = '1';
+        if (shown) {
+          shown = false;
+          frame.style.display = '';
+          document.getElementById('fallback').style.display = 'none';
+        }
+      } else if (e.data.type === 'fila-fail') {
+        frame.dataset.failed = '1';
+        showFallback();
+      }
+    });
 
-    document.getElementById('frame').addEventListener('load', function () {
+    // 兜底判定（兼容旧版问卷页）：
+    // ① iframe 触发 error 事件（连文档都没加载出来）→ 立即兜底
+    // ② 12 秒内收到 fila-fail → 问卷页已明确失败 → 兜底
+    // ③ 12 秒内既没 ready 也没 fail，但 iframe 文档已 load → 判定为旧版问卷页
+    //    （旧版没有握手能力，但本身可用）→ 保持原样，不误报兜底
+    // ④ 12 秒内文档始终没 load → 兜底
+    setTimeout(function () {
+      if (frame.dataset.ready || frame.dataset.failed) return;
+      if (!frame.dataset.loaded) showFallback();
+    }, 12000);
+
+    // 「进入问卷」按钮：在壳页内就地重载，不丢失用户上下文。
+    document.getElementById('goBtn').addEventListener('click', function (e) {
+      e.preventDefault();
+      reloadSurvey();
+    });
+
+    frame.addEventListener('load', function () {
       this.dataset.loaded = '1';
     });
   })();
