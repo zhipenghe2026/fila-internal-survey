@@ -24,11 +24,11 @@
        带版本戳是为了让「壳页 → 问卷页」这一跳的 URL 始终是新地址，
        微信 WebView 若缓存了旧版问卷 HTML（其内引用的是旧 app.js?v=），
        这里会强制重新请求，彻底避免「修复已上线但用户还在旧代码」的情况。 -->
-  <iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <iframe id="frame" src="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1233" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
   <div id="fallback">
     <h1>FILA 内部员工调研问卷</h1>
     <p>如果页面没有自动显示，请点击下方按钮进入问卷。</p>
-    <a class="go" id="goBtn" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232">进入问卷</a>
+    <a class="go" id="goBtn" href="https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1233">进入问卷</a>
     <a class="lottery" href="https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg">直接去抽奖</a>
     <p class="sep">如果只是要参与抽奖，点「直接去抽奖」即可</p>
   </div>
@@ -37,7 +37,7 @@
   (function () {
     var SURVEY_ORIGIN = 'https://fila-internal-survey.app.workbuddy.host';
     // 完整地址独立写死（不靠 origin 拼接，避免路径与域名脱节）
-    var SURVEY_URL = 'https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1232';
+    var SURVEY_URL = 'https://fila-internal-survey.app.workbuddy.host/?sharecode=JHEX3ZVPO7&sv=1233';
     var LOTTERY_URL = 'https://survey.yxsci.cc/dzp/?s=KoL6SiwQioJIYJNYEU-mSy5SSg';
     var shown = false;
     var navigated = false;
